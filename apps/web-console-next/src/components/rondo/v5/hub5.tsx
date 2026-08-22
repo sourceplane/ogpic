@@ -5,6 +5,13 @@
  * chip, then a compact New-team / Join row. Used full-screen by the /rondo
  * entry page and in-shell by RondoApp5's "switch team" hub — the account
  * header only renders when an `account` is supplied (the /rondo entry).
+ *
+ * With no squads yet it *is* the first-run screen: the same two choices,
+ * opened out into the full create/join fork with the role each one puts you in
+ * ("you'll be the manager" / "you'll join as a player"). There used to be a
+ * second page at /rondo/start doing exactly this in a different visual
+ * language; the fork lives here now so there is one create-or-join screen in
+ * the product rather than two.
  */
 "use client";
 
@@ -111,14 +118,30 @@ export function Hub5({
    *  out) — used by the standalone /rondo entry page. */
   account?: AccountInfo | undefined;
 }) {
+  // No squads yet — the hub becomes the first-run create-or-join fork.
+  const first = teams.length === 0;
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", overflow: "hidden", background: C5.surface }}>
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px 22px calc(20px + env(safe-area-inset-bottom))" }}>
         {account && <AccountHeader {...account} />}
 
         <div style={{ marginTop: account ? 18 : 4 }}>
-          <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.9, color: C5.ink }}>Your teams</div>
-          <div style={{ marginTop: 4, fontSize: 12.5, color: ink(0.58) }}>Pick a team, create one, or join with a code.</div>
+          {first ? (
+            <>
+              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 1.5, color: ink(0.45) }}>WELCOME TO RONDO</div>
+              <div style={{ marginTop: 10, fontSize: 30, fontWeight: 700, letterSpacing: -0.9, color: C5.ink, lineHeight: 1.12 }}>
+                How do you want
+                <br />
+                to start?
+              </div>
+              <div style={{ marginTop: 8, fontSize: 13.5, color: ink(0.55) }}>You can always do both later.</div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: -0.9, color: C5.ink }}>Your teams</div>
+              <div style={{ marginTop: 4, fontSize: 12.5, color: ink(0.58) }}>Pick a team, create one, or join with a code.</div>
+            </>
+          )}
         </div>
 
         <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -194,34 +217,98 @@ export function Hub5({
             })}
           </Stagger>
 
-          {teams.length === 0 && (
-            <div style={{ borderRadius: 20, background: C5.card, border: `1px dashed ${ink(0.18)}`, padding: "22px 16px", textAlign: "center" }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C5.ink }}>No squads yet</div>
-              <div style={{ marginTop: 3, fontSize: 12, color: ink(0.5) }}>Create one or join with a code below.</div>
+          {first ? (
+            <FirstRunFork onCreate={onCreate} onJoin={onJoin} />
+          ) : (
+            <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+              <Pressable
+                onClick={onCreate}
+                ariaLabel="Create a team — you'll be its manager"
+                style={{ flex: 1, borderRadius: 20, background: "var(--rk-crest-team)", padding: "18px 16px", cursor: "pointer", position: "relative", overflow: "hidden" }}
+              >
+                <div aria-hidden style={{ position: "absolute", right: -30, top: -30, width: 110, height: 110, border: "2px solid rgba(255,255,255,.18)", borderRadius: "50%" }} />
+                <Icon name="plus" size={20} color={C5.onBrand} stroke={2.2} />
+                <div style={{ fontSize: 15, fontWeight: 700, color: C5.onBrand, marginTop: 10 }}>Create a team</div>
+                <div style={{ fontSize: 11, color: "rgba(255,255,255,.65)", marginTop: 3 }}>You&rsquo;ll be its manager</div>
+              </Pressable>
+              <Pressable
+                onClick={onJoin}
+                ariaLabel="Join a team with a code or invite link"
+                style={{ flex: 1, borderRadius: 20, background: C5.card, border: `2px dashed ${ink(0.15)}`, padding: "18px 16px", cursor: "pointer" }}
+              >
+                <Icon name="link" size={20} color={C5.ink} stroke={2} />
+                <div style={{ fontSize: 15, fontWeight: 700, color: C5.ink, marginTop: 10 }}>Join a team</div>
+                <div style={{ fontSize: 11, color: ink(0.58), marginTop: 3 }}>Code or invite link</div>
+              </Pressable>
             </div>
           )}
-
-          <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
-            <Pressable
-              onClick={onCreate}
-              style={{ flex: 1, borderRadius: 20, background: "var(--rk-crest-team)", padding: "18px 16px", cursor: "pointer", position: "relative", overflow: "hidden" }}
-            >
-              <div style={{ position: "absolute", right: -30, top: -30, width: 110, height: 110, border: "2px solid rgba(255,255,255,.18)", borderRadius: "50%" }} />
-              <Icon name="plus" size={20} color={C5.onBrand} stroke={2.2} />
-              <div style={{ fontSize: 15, fontWeight: 700, color: C5.onBrand, marginTop: 10 }}>Create a team</div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,.65)", marginTop: 3 }}>You&rsquo;ll be its manager</div>
-            </Pressable>
-            <Pressable
-              onClick={onJoin}
-              style={{ flex: 1, borderRadius: 20, background: C5.card, border: `2px dashed ${ink(0.15)}`, padding: "18px 16px", cursor: "pointer" }}
-            >
-              <Icon name="link" size={20} color={C5.ink} stroke={2} />
-              <div style={{ fontSize: 15, fontWeight: 700, color: C5.ink, marginTop: 10 }}>Join a team</div>
-              <div style={{ fontSize: 11, color: ink(0.58), marginTop: 3 }}>Code or invite link</div>
-            </Pressable>
-          </div>
         </div>
+
+        {first && (
+          <div style={{ paddingTop: 22, textAlign: "center", fontFamily: MONO, fontSize: 9.5, color: ink(0.4) }}>
+            YOU CAN BE IN SEVERAL SQUADS AT ONCE
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+/* ── first run ────────────────────────────────────────────────────────────
+ * The two choices, opened out. This is the screen a brand-new account lands
+ * on, so each card leads with the role it puts you in rather than the action —
+ * "manager" and "player" are what a new user is actually choosing between.
+ */
+function FirstRunFork({ onCreate, onJoin }: { onCreate: () => void; onJoin: () => void }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
+      {/* create — manager */}
+      <Pressable
+        onClick={onCreate}
+        ariaLabel="Create a team — you'll be the manager"
+        style={{ borderRadius: 22, background: "var(--rk-crest-team)", padding: "22px 20px", color: C5.onBrand, position: "relative", overflow: "hidden", cursor: "pointer" }}
+      >
+        <div aria-hidden style={{ position: "absolute", right: -40, top: -40, width: 140, height: 140, border: "2px solid rgba(255,255,255,.16)", borderRadius: "50%" }} />
+        <div aria-hidden style={{ position: "absolute", right: 4, top: 4, width: 66, height: 66, border: "2px solid rgba(255,255,255,.12)", borderRadius: "50%" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+          <div style={{ width: 34, height: 34, borderRadius: 11, background: "rgba(255,255,255,.16)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+            <Icon name="plus" size={18} color={C5.onBrand} stroke={2.4} />
+          </div>
+          <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: 1.4, padding: "4px 9px", borderRadius: 9, background: "rgba(255,255,255,.16)" }}>
+            YOU&rsquo;LL BE THE MANAGER
+          </span>
+        </div>
+        <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: -0.4, marginTop: 14 }}>Create a team</div>
+        <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.78)", lineHeight: 1.45, marginTop: 6, maxWidth: 260 }}>
+          Name your club, set the format, invite players. You schedule matches and draft the sides.
+        </div>
+        <div style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 7, height: 40, padding: "0 16px", borderRadius: 20, background: C5.surface, color: C5.ink, fontSize: 13, fontWeight: 700 }}>
+          Set up my club →
+        </div>
+      </Pressable>
+
+      {/* join — player */}
+      <Pressable
+        onClick={onJoin}
+        ariaLabel="Join a team with a code — you'll join as a player"
+        style={{ borderRadius: 22, background: C5.card, border: `1px solid ${ink(0.12)}`, padding: "22px 20px", cursor: "pointer" }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+          <div style={{ width: 34, height: 34, borderRadius: 11, background: "rgba(var(--rk-green-rgb),.12)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+            <Icon name="link" size={17} color={C5.green} stroke={2.2} />
+          </div>
+          <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: 1.4, padding: "4px 9px", borderRadius: 9, background: ink(0.06), color: ink(0.6) }}>
+            YOU&rsquo;LL JOIN AS A PLAYER
+          </span>
+        </div>
+        <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: -0.4, marginTop: 14, color: C5.ink }}>Join with a code</div>
+        <div style={{ fontSize: 12.5, color: ink(0.55), lineHeight: 1.45, marginTop: 6, maxWidth: 260 }}>
+          Got an invite from your captain? Enter the code and you&rsquo;re on the pitch.
+        </div>
+        <div style={{ marginTop: 16, display: "inline-flex", alignItems: "center", gap: 7, height: 40, padding: "0 16px", borderRadius: 20, border: `1.5px solid ${C5.ink}`, color: C5.ink, fontSize: 13, fontWeight: 700 }}>
+          Enter code →
+        </div>
+      </Pressable>
     </div>
   );
 }

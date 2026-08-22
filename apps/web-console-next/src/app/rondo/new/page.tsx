@@ -20,6 +20,7 @@ import {
   C,
   ink,
   green,
+  rust,
   PhoneShell,
   StatusBar,
   ScreenBody,
@@ -28,7 +29,6 @@ import {
   Button,
   FieldRow,
   Icon,
-  MapCard,
 } from "@/components/rondo/kit";
 import { FieldError, validateRequired } from "@/components/rondo/v5/form5";
 
@@ -83,12 +83,15 @@ export default function RondoNewTeamPage() {
     setCreated({ slug: org.slug, name: org.name, code });
   }
 
-  function copyCode() {
+  async function copyCode() {
     if (!created?.code) return;
-    void navigator.clipboard?.writeText(created.code).then(() => {
+    try {
+      await navigator.clipboard.writeText(created.code);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
-    });
+    } catch {
+      setError("Couldn't copy — select the code above and copy it by hand.");
+    }
   }
 
   if (!ready) return null;
@@ -106,19 +109,29 @@ export default function RondoNewTeamPage() {
         </div>
         <div style={{ margin: "22px 24px 0", borderRadius: 20, background: C.card, border: `2px dashed ${green(0.5)}`, padding: 22, textAlign: "center" }}>
           <div style={{ fontFamily: MONO, fontSize: 9, fontWeight: 600, letterSpacing: 2, color: ink(0.45) }}>INVITE CODE</div>
-          <div style={{ fontFamily: MONO, fontSize: 40, fontWeight: 700, letterSpacing: 4, color: C.green, marginTop: 8 }}>
+          {/* selectable: the manual fallback when the clipboard is unavailable */}
+          <div style={{ fontFamily: MONO, fontSize: 40, fontWeight: 700, letterSpacing: 4, color: C.green, marginTop: 8, userSelect: "text" }}>
             {created.code ?? "— — —"}
           </div>
           <div style={{ marginTop: 14, display: "flex", gap: 10, justifyContent: "center" }}>
-            <div
+            <button
+              type="button"
               onClick={copyCode}
+              disabled={!created.code}
               className="rk-press"
-              style={{ height: 42, padding: "0 20px", borderRadius: 14, background: C.green, color: C.onDark, display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700 }}
+              style={{ height: 42, padding: "0 20px", borderRadius: 14, border: "none", background: C.green, color: C.onDark, display: "flex", alignItems: "center", gap: 8, fontFamily: "inherit", fontSize: 13, fontWeight: 700, opacity: created.code ? 1 : 0.5 }}
             >
               <Icon name="copy" size={14} /> {copied ? "Copied" : "Copy code"}
-            </div>
+            </button>
+          </div>
+          {/* announced, because the label flipping to "Copied" is easy to miss */}
+          <div aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+            {copied ? "Invite code copied" : ""}
           </div>
         </div>
+        {error && (
+          <div style={{ margin: "14px 24px 0", padding: "10px 14px", borderRadius: 12, background: rust(0.12), border: `1px solid ${rust(0.3)}`, color: C.rust, fontSize: 12.5 }}>{error}</div>
+        )}
         <div style={{ flex: 1 }} />
         <div style={{ padding: "0 24px 26px" }}>
           <Button variant="ink" onClick={() => router.replace(`/rondo/${created.slug}`)}>
@@ -133,7 +146,7 @@ export default function RondoNewTeamPage() {
   return (
     <PhoneShell>
       <StatusBar />
-      <ScreenHeader title="Create your team" onBack={() => router.replace("/rondo/start")} />
+      <ScreenHeader title="Create your team" onBack={() => router.replace("/rondo")} />
       <ScreenBody style={{ padding: "20px 24px 26px" }}>
         <MonoLabel>TEAM NAME</MonoLabel>
         <FieldRow
@@ -211,20 +224,15 @@ export default function RondoNewTeamPage() {
           </div>
         </div>
 
-        <div style={{ marginTop: 18 }}>
-          <MonoLabel>HOME GROUND</MonoLabel>
-          <FieldRow icon={<Icon name="pin" size={15} color={ink(0.45)} />} height={50} style={{ marginTop: 8 }}>
-            Riverside Astro
-          </FieldRow>
-          <MapCard height={130} style={{ marginTop: 10 }} />
-          <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontSize: 11.5, color: ink(0.55) }}>Wapping Wall, London E1W</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.green }}>Change location</span>
-          </div>
+        <div style={{ marginTop: 18, display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", borderRadius: 14, background: C.card, border: `1px solid ${ink(0.1)}` }}>
+          <Icon name="pin" size={15} color={ink(0.45)} />
+          <span style={{ fontSize: 11.5, color: ink(0.55), lineHeight: 1.45 }}>
+            You&rsquo;ll pick the pitch when you schedule a match — each one can be somewhere different.
+          </span>
         </div>
 
         {error && (
-          <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: "rgba(176,81,47,.12)", border: "1px solid rgba(176,81,47,.3)", color: C.rust, fontSize: 12.5 }}>{error}</div>
+          <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: rust(0.12), border: `1px solid ${rust(0.3)}`, color: C.rust, fontSize: 12.5 }}>{error}</div>
         )}
 
         <div style={{ marginTop: 22 }}>

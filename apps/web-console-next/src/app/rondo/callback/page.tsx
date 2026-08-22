@@ -48,11 +48,11 @@ export default function RondoCallbackPage() {
       {error ? (
         <>
           <div style={{ fontSize: 16, fontWeight: 700, color: "var(--rk-ink)" }}>Sign-in failed</div>
-          <div style={{ fontSize: 13, color: "rgba(16,21,17,.55)", maxWidth: 300 }}>{ERROR_COPY[error] ?? ERROR_COPY.oauth_failed}</div>
+          <div style={{ fontSize: 13, color: "rgba(var(--rk-ink-rgb),.55)", maxWidth: 300 }}>{ERROR_COPY[error] ?? ERROR_COPY.oauth_failed}</div>
           <button onClick={() => router.replace("/rondo")} style={{ height: 46, padding: "0 20px", borderRadius: 14, background: "var(--rk-green)", border: "none", color: "var(--rk-on-brand)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Back to sign in</button>
         </>
       ) : (
-        <div style={{ fontFamily: "var(--font-jbmono), ui-monospace, monospace", fontSize: 12, color: "rgba(16,21,17,.5)", letterSpacing: ".5px" }}>Completing sign-in…</div>
+        <div style={{ fontFamily: "var(--font-jbmono), ui-monospace, monospace", fontSize: 12, color: "rgba(var(--rk-ink-rgb),.5)", letterSpacing: ".5px" }}>Completing sign-in…</div>
       )}
     </div>
   );

@@ -7,19 +7,34 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import "../../../styles/rondo-kit.css";
 import { useSession } from "@/lib/session";
 import { wrap } from "@/lib/api";
 import { useRequireAuth } from "@/lib/use-async";
-import { C, ink, green, PhoneShell, StatusBar, ScreenHeader, Button, Icon } from "@/components/rondo/kit";
+import { C, ink, green, rust, PhoneShell, StatusBar, ScreenHeader, Button, Icon } from "@/components/rondo/kit";
 import { FieldError, validateJoinCode } from "@/components/rondo/v5/form5";
 
 const MONO = "var(--font-jbmono), ui-monospace, monospace";
 const LEN = 6;
 
+/** Pull a join code out of a pasted invite link. Accepts the share URL
+ *  (`…/rondo/join?code=ABC123`), any URL whose last path segment is the code,
+ *  and a bare code with stray spacing or punctuation around it. Returns null
+ *  when there's nothing code-shaped in the text, so a half-typed paste just
+ *  sits in the field. */
+function extractJoinCode(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  const query = /[?&]code=([A-Za-z0-9]+)/.exec(text);
+  const candidate = query?.[1] ?? text.split(/[\/?#\s]+/).filter(Boolean).pop() ?? "";
+  const cleaned = candidate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return cleaned.length === LEN ? cleaned : null;
+}
+
 export default function RondoJoinPage() {
   const router = useRouter();
+  const search = useSearchParams();
   const ready = useRequireAuth();
   const { client } = useSession();
   const [code, setCode] = React.useState("");
@@ -27,9 +42,36 @@ export default function RondoJoinPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [touched, setTouched] = React.useState(false);
   const [sent, setSent] = React.useState<{ orgName: string } | null>(null);
+  const [link, setLink] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
 
+  // A captain shares a link, not six characters, so pull the code out of
+  // whatever gets pasted — an invite URL, a ?code= query, or the bare code —
+  // and drop it straight into the boxes above.
+  const onLink = React.useCallback((raw: string) => {
+    setLink(raw);
+    const code = extractJoinCode(raw);
+    if (!code) return;
+    setLink("");
+    setCode(code);
+    setError(null);
+    inputRef.current?.focus();
+  }, []);
+
   const codeError = validateJoinCode(code, LEN);
+
+  // Arriving from a shared invite link (/rondo/join?code=ABC123) — fill the
+  // boxes so the player only has to confirm. Runs once: a later edit of the
+  // field must not be overwritten by the query it came from.
+  const prefilled = React.useRef(false);
+  const linkCode = search?.get("code") ?? null;
+  React.useEffect(() => {
+    if (prefilled.current || !linkCode) return;
+    const parsed = extractJoinCode(linkCode);
+    if (!parsed) return;
+    prefilled.current = true;
+    setCode(parsed);
+  }, [linkCode]);
 
   async function submit() {
     setTouched(true);
@@ -82,7 +124,7 @@ export default function RondoJoinPage() {
   return (
     <PhoneShell>
       <StatusBar />
-      <ScreenHeader title="Join a squad" onBack={() => router.replace("/rondo/start")} />
+      <ScreenHeader title="Join a squad" onBack={() => router.replace("/rondo")} />
       <div style={{ padding: "8px 24px 0", fontSize: 13, color: ink(0.55) }}>Enter the invite code your captain shared.</div>
 
       {/* six boxes over a single hidden input */}
@@ -140,13 +182,24 @@ export default function RondoJoinPage() {
         <span style={{ fontFamily: MONO, fontSize: 10, color: ink(0.4) }}>OR</span>
         <div style={{ flex: 1, height: 1, background: ink(0.12) }} />
       </div>
-      <div style={{ margin: "14px 24px 0", height: 50, borderRadius: 16, background: C.card, border: `1px solid ${ink(0.12)}`, display: "flex", alignItems: "center", padding: "0 16px", gap: 10, color: ink(0.45) }}>
+      <label
+        className="rk-press"
+        style={{ margin: "14px 24px 0", height: 50, borderRadius: 16, background: C.card, border: `1px solid ${ink(0.12)}`, display: "flex", alignItems: "center", padding: "0 16px", gap: 10, color: ink(0.45), cursor: "text" }}
+      >
         <Icon name="share" size={15} color={ink(0.45)} />
-        <span style={{ fontSize: 13 }}>Paste a squad link…</span>
-      </div>
+        <input
+          value={link}
+          inputMode="url"
+          placeholder="Paste a squad link…"
+          aria-label="Squad invite link"
+          onChange={(e) => onLink(e.target.value)}
+          onPaste={(e) => onLink(e.clipboardData.getData("text"))}
+          style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontFamily: "inherit", fontSize: 13, color: C.ink }}
+        />
+      </label>
 
       {error && (
-        <div style={{ margin: "16px 24px 0", padding: "10px 14px", borderRadius: 12, background: "rgba(176,81,47,.12)", border: "1px solid rgba(176,81,47,.3)", color: C.rust, fontSize: 12.5 }}>{error}</div>
+        <div style={{ margin: "16px 24px 0", padding: "10px 14px", borderRadius: 12, background: rust(0.12), border: `1px solid ${rust(0.3)}`, color: C.rust, fontSize: 12.5 }}>{error}</div>
       )}
 
       <div style={{ flex: 1 }} />
@@ -154,13 +207,14 @@ export default function RondoJoinPage() {
         <Button variant="ink" onClick={submit} disabled={busy}>
           {busy ? "Sending…" : "Join squad"}
         </Button>
-        <div
-          onClick={() => router.replace("/rondo/new")}
+        <button
+          type="button"
+          onClick={() => router.push("/rondo/new")}
           className="rk-press"
-          style={{ marginTop: 12, textAlign: "center", fontFamily: MONO, fontSize: 11, color: ink(0.5) }}
+          style={{ width: "100%", marginTop: 12, padding: "8px 0", background: "transparent", border: "none", textAlign: "center", fontFamily: MONO, fontSize: 11, color: ink(0.5) }}
         >
           Or create your own team →
-        </div>
+        </button>
       </div>
     </PhoneShell>
   );

@@ -25,25 +25,22 @@ export function getStoredTheme(): Theme {
 const CHROME_TINT: Record<"light" | "dark", string> = { light: "#f2f4f1", dark: "#1b231e" };
 
 /** Tint the mobile browser/status-bar chrome to the surface actually in use.
- *  The root layout's static `themeColor` only keys off `prefers-color-scheme`,
- *  so it goes wrong the moment a viewer forces the opposite theme — this
- *  overrides it with the resolved choice, and hands control back (by dropping
- *  the override) when they return to "system". */
+ *  The root layout's static `themeColor` is the generic console's palette
+ *  (#ffffff / #09090b), which is not a Rondo surface — so on "system", the
+ *  default, the chrome sat a visible shade off the screen below it. The
+ *  override is therefore applied for every theme including "system", which
+ *  resolves against the OS (see `watchSystemTheme` for keeping it in sync). */
 function applyChromeTint(theme: Theme): void {
   const head = document.head;
   if (!head) return;
   let meta = head.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-rk]');
-  if (theme === "system") {
-    meta?.remove();
-    return;
-  }
   if (!meta) {
     meta = document.createElement("meta");
     meta.name = "theme-color";
     meta.setAttribute("data-rk", "");
     head.appendChild(meta);
   }
-  meta.content = CHROME_TINT[theme];
+  meta.content = CHROME_TINT[resolveTheme(theme)];
 }
 
 /** Event fired whenever the theme changes, so non-CSS consumers (the native
@@ -75,4 +72,19 @@ export function applyTheme(theme: Theme): void {
 /** Apply the persisted theme (call once on app mount). */
 export function initTheme(): void {
   applyTheme(getStoredTheme());
+}
+
+/** While the viewer is on "system", follow the OS flipping light↔dark: the CSS
+ *  does that by itself, but the chrome tint is a meta tag and has to be
+ *  rewritten. Returns an unsubscribe. */
+export function watchSystemTheme(): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onChange = () => {
+    if (getStoredTheme() !== "system") return;
+    applyChromeTint("system");
+    window.dispatchEvent(new CustomEvent(THEME_EVENT));
+  };
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
 }

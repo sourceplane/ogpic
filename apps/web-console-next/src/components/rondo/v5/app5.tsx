@@ -12,6 +12,7 @@
 import * as React from "react";
 import type { RondoVM } from "@saas/rondo-core";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/session";
 import { C5, DockNav, useToast, type DockItem } from "./kit5";
 import { Anim5Styles, ScreenTransition, useSwipeBack, useSwipeTabs, type NavDirection } from "./anim5";
@@ -113,14 +114,21 @@ export function RondoApp5({
   const { toast, node: toastNode } = useToast();
   const router = useRouter();
   const { client, setToken } = useSession();
+  const qc = useQueryClient();
 
   const haptic = useHaptic();
 
+  /** The one way to change screens. Everything routes through here — the dock,
+   *  the tab swipe, hardware Back, every in-screen link — because this is also
+   *  where the claim prompt is dismissed: an unclaimed player's screen is
+   *  PClaim regardless of `base`, so a caller that reached for `setScreen`
+   *  directly moved the dock highlight and left the claim screen on top.
+   *  `feel` picks the haptic: a gesture that committed gets the firmer tick. */
   const nav = React.useCallback(
-    (s: string) => {
+    (s: string, feel: "light" | "select" = "select") => {
       setClaimDismissed(true);
       setScreen(s);
-      haptic();
+      haptic(feel);
     },
     [haptic],
   );
@@ -132,8 +140,12 @@ export function RondoApp5({
       /* session may already be gone */
     }
     setToken(null);
-    router.push("/rondo");
-  }, [client, setToken, router]);
+    // Drop every cached response with the token that fetched it, or the next
+    // account to sign in on this device sees the previous one's squads, roster
+    // and chat until each query revalidates.
+    qc.clear();
+    router.replace("/rondo");
+  }, [client, setToken, qc, router]);
 
   const [base, param] = React.useMemo(() => {
     const i = screen.indexOf(":");
@@ -168,9 +180,8 @@ export function RondoApp5({
   const backTarget = base === "rate" ? (role === "manager" ? "home" : undefined) : BACK_TARGET[base];
   const onSwipeBack = React.useCallback(() => {
     if (!backTarget) return;
-    haptic("light"); // the gesture committed — a firmer tick than a tap
-    nav(backTarget);
-  }, [backTarget, nav, haptic]);
+    nav(backTarget, "light"); // the gesture committed — a firmer tick than a tap
+  }, [backTarget, nav]);
   const deep = backTarget !== undefined;
   const swipeBack = useSwipeBack(onSwipeBack, deep);
 
@@ -187,10 +198,9 @@ export function RondoApp5({
     (delta: number) => {
       const next = dockKeys[tabIndex + delta];
       if (!next) return;
-      haptic("light");
-      setScreen(next);
+      nav(next, "light");
     },
-    [dockKeys, tabIndex, haptic],
+    [dockKeys, tabIndex, nav],
   );
   const swipeTabs = useSwipeTabs({
     onNext: () => goTab(1),
@@ -229,7 +239,7 @@ export function RondoApp5({
         return true;
       }
       if (base !== "home") {
-        setScreen("home");
+        nav("home");
         return true;
       }
       return false;
@@ -299,6 +309,10 @@ export function RondoApp5({
 
   return (
     <div
+      // `.rk` is where the kit's display type lives (Space Grotesk, via the
+      // --font-grotesk variable the Rondo layout sets). Without it the whole
+      // v5 app inherited the console body font instead of its own.
+      className="rk"
       style={{
         minHeight: "100dvh",
         background: C5.surface,
@@ -327,7 +341,7 @@ export function RondoApp5({
           </ScreenTransition>
         </div>
       </div>
-      <DockNav items={dockItems} active={dockKeyOf(screen)} onSelect={(k) => setScreen(k)} />
+      <DockNav items={dockItems} active={dockKeyOf(screen)} onSelect={nav} />
       <PlusSheet
         vm={vm}
         open={plusOpen}
@@ -336,7 +350,7 @@ export function RondoApp5({
         role={role}
         onPoll={() => {
           setPlusOpen(false);
-          setScreen("wizard");
+          nav("wizard");
         }}
         onInvite={() => {
           setPlusOpen(false);
@@ -344,7 +358,7 @@ export function RondoApp5({
         }}
         onMyAvailability={() => {
           setPlusOpen(false);
-          setScreen("matches");
+          nav("matches");
         }}
       />
       <InviteSheet vm={vm} open={inviteOpen} onClose={() => setInviteOpen(false)} toast={toast} />

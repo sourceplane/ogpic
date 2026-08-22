@@ -870,7 +870,8 @@ export function DockNav({
   onSelect: (key: string) => void;
 }) {
   return (
-    <div
+    <nav
+      aria-label="Sections"
       style={{
         height: 62,
         flex: "none",
@@ -893,6 +894,11 @@ export function DockNav({
           <Pressable
             key={it.key}
             onClick={() => onSelect(it.key)}
+            ariaCurrent={on ? "page" : undefined}
+            // The visible label is a 8.5px all-caps word; the badge is a bare
+            // "!". Neither reads as a destination on its own, so the tab
+            // spells out where it goes and whether it wants attention.
+            ariaLabel={`${it.label.charAt(0) + it.label.slice(1).toLowerCase()}${it.badge ? " — needs your attention" : ""}`}
             style={{
               display: "flex",
               flexDirection: "column",
@@ -915,6 +921,7 @@ export function DockNav({
             <span style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: 1 }}>{it.label}</span>
             {it.badge && (
               <span
+                aria-hidden
                 className="rk5-badge-pop"
                 style={{
                   position: "absolute",
@@ -938,7 +945,7 @@ export function DockNav({
           </Pressable>
         );
       })}
-    </div>
+    </nav>
   );
 }
 

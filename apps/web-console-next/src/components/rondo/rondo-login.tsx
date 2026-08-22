@@ -186,13 +186,13 @@ export function RondoLogin() {
           <div style={{ textAlign: "center" }}>
             <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: -1.6, color: "var(--rk-hero-ink)", lineHeight: 1 }}>Rondo</div>
             <div style={{ fontSize: 13.5, color: "var(--rk-hero-ink-soft)", marginTop: 7, maxWidth: 230, lineHeight: 1.4 }}>
-              Balanced sides, booked turf, settled costs — one app for your football crew.
+              Balanced sides, everyone rated, costs settled — one app for your football crew.
             </div>
           </div>
         </div>
 
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 22, display: "flex", justifyContent: "center", gap: 7 }}>
-          {["FAIR TEAMS", "TURF BOOKING", "SPLIT COSTS"].map((t) => (
+          {["FAIR TEAMS", "PEER RATINGS", "SPLIT COSTS"].map((t) => (
             <span
               key={t}
               style={{
