@@ -148,7 +148,12 @@ export function MHome({
     .filter((l): l is "W" | "D" | "L" => l !== null);
   const formLabel = form.length ? form.join("·") : "—";
 
-  const confirmed = vm.confirmedPlayers;
+  // `confirmedPlayers` is who said "in" — but availability outlives the fixture
+  // it was given for, so with nothing on the books the hero was reading
+  // "No match on the books / 10 CONFIRMED": ten people confirmed for a match
+  // that doesn't exist. The roll-call belongs to a fixture, so it only shows
+  // when there is one.
+  const confirmed = nextRow ? vm.confirmedPlayers : [];
   const confirmedShown = confirmed.slice(0, 3);
   const confirmedOverflow = confirmed.length - confirmedShown.length;
 

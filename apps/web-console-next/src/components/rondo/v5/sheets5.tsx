@@ -169,7 +169,14 @@ export function InviteSheet({ vm, open, onClose, toast }: { vm: RondoVM; open: b
   }, [open]);
 
   const code = vm.joinCode ?? "—";
-  const link = `RONDO.APP/JOIN/${code}`;
+  // The invite link has to point at where this app actually is. It used to be
+  // a hardcoded `rondo.app/join/<code>`, which is neither the deployed origin
+  // nor a route that exists (the page is /rondo/join), so every shared link
+  // dead-ended. Built from the live origin instead, with the code in the query
+  // the join page reads. The display line stays short and mono.
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const inviteUrl = `${origin}/rondo/join?code=${encodeURIComponent(code)}`;
+  const link = `${origin.replace(/^https?:\/\//, "")}/rondo/join`;
 
   async function copyCode() {
     try {
@@ -181,7 +188,7 @@ export function InviteSheet({ vm, open, onClose, toast }: { vm: RondoVM; open: b
   }
 
   async function shareInvite() {
-    const url = `https://${link.toLowerCase()}`;
+    const url = inviteUrl;
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: `Join ${vm.activeTeamName}`, text: `Join ${vm.activeTeamName} on Rondo — code ${code}`, url });
@@ -326,7 +333,7 @@ export function InviteSheet({ vm, open, onClose, toast }: { vm: RondoVM; open: b
         <div onClick={() => setAddOpen(true)} style={{ marginTop: 8, textAlign: "center", fontSize: 11.5, fontWeight: 700, color: C5.green, cursor: "pointer", padding: 4 }}>
           Add a player without the app →
         </div>
-        <div style={{ marginTop: 6, textAlign: "center", fontFamily: MONO, fontSize: 8, color: ink(0.4) }}>LINK · {link}</div>
+        <div style={{ marginTop: 6, textAlign: "center", fontFamily: MONO, fontSize: 8, color: ink(0.4) }}>LINK · {link.toUpperCase()} · {code}</div>
       </Sheet>
 
       <AddPlayerSheet5 vm={vm} open={open && addOpen} onClose={() => setAddOpen(false)} toast={toast} />

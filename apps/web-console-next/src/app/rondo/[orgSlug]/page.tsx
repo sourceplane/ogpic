@@ -469,7 +469,23 @@ export default function ConnectedRondoPage() {
     (orgId != null && (roster.loading || availability.loading || fixtures.loading));
 
   if (loading) return <RondoBoot label="Loading your squad…" />;
-  if (!org || !orgId) return <RondoBoot label={`No squad found for “${slug}”.`} />;
+  // A stale bookmark, a squad the caller left, or a typo'd slug. This used to
+  // render a label and nothing else — no dock, no header, no link — so the
+  // only way out was the browser's Back button or editing the URL.
+  if (!org || !orgId) {
+    return (
+      <RondoBoot label={`No squad found for “${slug}”.`}>
+        <button
+          type="button"
+          onClick={() => router.replace("/rondo")}
+          className="rk-press"
+          style={{ height: 46, padding: "0 20px", borderRadius: 14, background: "var(--rk-green)", border: "none", color: "var(--rk-on-brand)", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+        >
+          Back to your teams
+        </button>
+      </RondoBoot>
+    );
+  }
 
   // Role comes from the backend: the org list carries the caller's org-scoped
   // role. owner/admin manage the squad; everyone else is a player. (Falls back
@@ -514,11 +530,12 @@ export default function ConnectedRondoPage() {
   return <PitchsideApp seed={seed} role={isManager ? "manager" : "player"} teamNav={teamNav} />;
 }
 
-function RondoBoot({ label }: { label: string }) {
+function RondoBoot({ label, children }: { label: string; children?: React.ReactNode }) {
   return (
     <div className="rk" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 24, textAlign: "center", background: "var(--rk-surface)" }}>
       <div style={{ width: 56, height: 56, borderRadius: 17, background: "var(--rk-ink)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 700, color: "var(--rk-on-ink)" }}>R</div>
-      <div style={{ fontFamily: "var(--font-jbmono), ui-monospace, monospace", fontSize: 12, color: "rgba(16,21,17,.5)", letterSpacing: ".5px" }}>{label}</div>
+      <div style={{ fontFamily: "var(--font-jbmono), ui-monospace, monospace", fontSize: 12, color: "rgba(var(--rk-ink-rgb),.5)", letterSpacing: ".5px" }}>{label}</div>
+      {children}
     </div>
   );
 }

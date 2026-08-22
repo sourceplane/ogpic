@@ -108,8 +108,10 @@ export function PHome({ vm, nav }: { vm: RondoVM; nav: (screen: string) => void;
     });
   }
   // "YOU'RE IN" on the hero: the viewer's claimed player is in the confirmed
-  // line-up for the next match.
-  const amIn = !!vm.myPlayerId && vm.confirmedPlayers.some((p) => p.id === vm.myPlayerId);
+  // line-up for the next match. Gated on there actually being one — availability
+  // outlives the fixture it was given for, so without this the hero read
+  // "No match on the books / YOU'RE IN".
+  const amIn = !!nextRow && !!vm.myPlayerId && vm.confirmedPlayers.some((p) => p.id === vm.myPlayerId);
   const focus = needs[0];
   const lastMsg = vm.chat.rows.length ? vm.chat.rows[vm.chat.rows.length - 1]! : null;
 

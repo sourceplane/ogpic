@@ -54,6 +54,11 @@ export function Anim5Styles() {
 
 const ANIM5_CSS = `
 .rk5-pressable{ -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 140ms ${EASE}; }
+/* Keyboard focus has to be visible on a control that is styled as a card, so
+   the ring is drawn outside the shape rather than replacing its own border.
+   Pointer clicks don't match :focus-visible, so this never shows on tap. */
+.rk5-pressable:focus{ outline: none; }
+.rk5-pressable:focus-visible{ outline: 2px solid var(--rk-green); outline-offset: 3px; }
 .rk5-screen{ position:absolute; inset:0; }
 /* Both animating screen layers get their own GPU compositor layer so the
    transform runs off the main thread — without this, two full (heavy) screen
@@ -116,18 +121,77 @@ export interface PressableProps {
   disabled?: boolean | undefined;
   className?: string | undefined;
   title?: string | undefined;
+  /** Accessible name, when the visible content alone doesn't read as one
+   *  (an icon-only control, or a card whose label is split across lines). */
+  ariaLabel?: string | undefined;
+  /** For a control that marks the current item in a set — the dock's active
+   *  tab passes `"page"`. */
+  ariaCurrent?: React.AriaAttributes["aria-current"] | undefined;
+  /** Escape hatch for a Pressable that isn't a button — a decorative wrapper
+   *  with no `onClick` renders as a plain div rather than a focusable button. */
+  role?: string | undefined;
 }
 
 /** Wraps any tappable element in a `scale(.96)` spring on pointer-down that
  *  springs back on up/leave/cancel. A drop-in replacement for a plain
  *  `<div onClick style>` tap target — the exact same `onClick`/`style` pass
- *  through, so no handler is altered. Never swallows the click. */
-export function Pressable({ children, onClick, style, disabled, className, title }: PressableProps) {
+ *  through, so no handler is altered. Never swallows the click.
+ *
+ *  It is also the app's primary control (the dock, every team row, every card
+ *  tile), so it carries real button semantics: a keyboard user can Tab to it
+ *  and fire it with Enter or Space, a screen reader announces it as a button,
+ *  and `disabled` reads as `aria-disabled` rather than just going inert. A
+ *  Pressable with no `onClick` is presentational and stays out of the tab
+ *  order. */
+export function Pressable({
+  children,
+  onClick,
+  style,
+  disabled,
+  className,
+  title,
+  ariaLabel,
+  ariaCurrent,
+  role,
+}: PressableProps) {
   const [pressed, setPressed] = React.useState(false);
   const release = React.useCallback(() => setPressed(false), []);
   const press = React.useCallback(() => {
     if (!disabled) setPressed(true);
   }, [disabled]);
+
+  // Only an actually-clickable Pressable becomes a button; a wrapper used
+  // purely for the press spring must not add a phantom tab stop.
+  const interactive = !!onClick;
+  const buttonRole = role ?? (interactive ? "button" : undefined);
+
+  // Enter/Space are what a native <button> fires on, so the keyboard path runs
+  // the identical handler the pointer path does. Space also scrolls the page by
+  // default, so it is prevented on keydown and fired on keyup like a button.
+  const onKeyDown = React.useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (disabled || !interactive || e.target !== e.currentTarget) return;
+      if (e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        setPressed(true);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        onClick?.(e as unknown as React.MouseEvent<HTMLDivElement>);
+      }
+    },
+    [disabled, interactive, onClick],
+  );
+  const onKeyUp = React.useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (disabled || !interactive || e.target !== e.currentTarget) return;
+      if (e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        setPressed(false);
+        onClick?.(e as unknown as React.MouseEvent<HTMLDivElement>);
+      }
+    },
+    [disabled, interactive, onClick],
+  );
 
   return (
     <div
@@ -137,6 +201,14 @@ export function Pressable({ children, onClick, style, disabled, className, title
       onPointerUp={release}
       onPointerLeave={release}
       onPointerCancel={release}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onBlur={release}
+      {...(buttonRole !== undefined ? { role: buttonRole } : {})}
+      {...(interactive ? { tabIndex: disabled ? -1 : 0 } : {})}
+      {...(interactive && disabled ? { "aria-disabled": true } : {})}
+      {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
+      {...(ariaCurrent !== undefined ? { "aria-current": ariaCurrent } : {})}
       {...(title !== undefined ? { title } : {})}
       style={{ transform: pressed ? "scale(0.96)" : undefined, ...style }}
     >
