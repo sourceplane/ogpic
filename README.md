@@ -1,9 +1,9 @@
 # ogpic
 
 <!-- orunbase:about:start -->
-> **Built with [Orunbase](https://orunbase.com)**, the foundation for your software factory. This product started from an Orunbase baseline, a well-architected starting point for its stack and business logic. Its standards, guardrails and pipelines are written down as intent with [orun](https://github.com/sourceplane/orun), platform discipline as code, so coding agents get full context and work within the platform's standards.
+> **Built with [Orunbase](https://orunbase.com)**, the foundation for your software factory. This product started from the [Lumen baseline](https://orunbase.com/baselines/lumen/) ([source on GitHub](https://github.com/sourceplane/lumen)), a well-architected starting point for its stack and business logic. Its standards, guardrails and pipelines are written down as intent with [orun](https://github.com/sourceplane/orun), platform discipline as code, so coding agents get full context and work within the platform's standards.
 >
-> [Orunbase baselines](https://orunbase.com/baselines/) · [orun docs](https://orun.dev/)
+> **[Start from the Lumen baseline →](https://orunbase.com/baselines/lumen/)** · [Browse all baselines](https://orunbase.com/baselines/) · [orun docs](https://orun.dev/)
 <!-- orunbase:about:end -->
 
 Ogpic is a photography equipment rental marketplace. It is built on the reusable
